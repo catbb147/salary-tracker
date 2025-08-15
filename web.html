@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>薪資記錄器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 300px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        #clockInBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        #pauseBtn {
+            background-color: #FFC107;
+            color: white;
+            display: none;
+        }
+        #resumeBtn {
+            background-color: #2196F3;
+            color: white;
+            display: none;
+        }
+        #clockOutBtn {
+            background-color: #f44336;
+            color: white;
+            display: none;
+        }
+        #display {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+        #totalEarned {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>薪資記錄器</h2>
+        <select id="salaryType">
+            <option value="monthly">月薪</option>
+            <option value="hourly">時薪</option>
+        </select>
+        <input type="number" id="salaryInput" placeholder="輸入薪資金額" required>
+        <button id="clockInBtn" onclick="clockIn()">上班打卡</button>
+        <button id="pauseBtn" onclick="pauseTimer()">暫停</button>
+        <button id="resumeBtn" onclick="resumeTimer()">恢復</button>
+        <button id="clockOutBtn" onclick="clockOut()">下班打卡</button>
+        <div id="display">
+            <p>每秒薪資: <span id="perSecondSalary">0</span> 元</p>
+            <p>總計時: <span id="elapsedTime">0</span> 秒</p>
+            <p>總賺取: <span id="totalEarned">0</span> 元</p>
+        </div>
+    </div>
+
+    <script>
+        let salaryType = 'monthly';
+        let salary = 0;
+        let perSecondSalary = 0;
+        let timerInterval = null;
+        let startTime = null;
+        let totalEarned = 0;
+        let elapsedSeconds = 0;
+        let isPaused = false;
+
+        document.getElementById('salaryType').addEventListener('change', function() {
+            salaryType = this.value;
+            calculatePerSecondSalary();
+        });
+
+        document.getElementById('salaryInput').addEventListener('input', function() {
+            salary = parseFloat(this.value) || 0;
+            calculatePerSecondSalary();
+        });
+
+        function calculatePerSecondSalary() {
+            if (salaryType === 'monthly') {
+                // 假設每月工作22天，每天8小時
+                const monthlyWorkSeconds = 22 * 8 * 3600;
+                perSecondSalary = salary / monthlyWorkSeconds;
+            } else if (salaryType === 'hourly') {
+                perSecondSalary = salary / 3600;
+            }
+            document.getElementById('perSecondSalary').textContent = perSecondSalary.toFixed(6);
+        }
+
+        function clockIn() {
+            if (salary <= 0) {
+                alert('請輸入有效的薪資金額！');
+                return;
+            }
+            startTime = Date.now();
+            totalEarned = 0;
+            elapsedSeconds = 0;
+            isPaused = false;
+            timerInterval = setInterval(updateTimer, 1000);
+            document.getElementById('clockInBtn').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'inline-block';
+            document.getElementById('resumeBtn').style.display = 'none';
+            document.getElementById('clockOutBtn').style.display = 'inline-block';
+        }
+
+        function pauseTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isPaused = true;
+                document.getElementById('pauseBtn').style.display = 'none';
+                document.getElementById('resumeBtn').style.display = 'inline-block';
+            }
+        }
+
+        function resumeTimer() {
+            if (isPaused) {
+                // 調整 startTime 以繼續從 elapsedSeconds 計時
+                startTime = Date.now() - (elapsedSeconds * 1000);
+                timerInterval = setInterval(updateTimer, 1000);
+                isPaused = false;
+                document.getElementById('pauseBtn').style.display = 'inline-block';
+                document.getElementById('resumeBtn').style.display = 'none';
+            }
+        }
+
+        function clockOut() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            isPaused = false;
+            document.getElementById('clockInBtn').style.display = 'inline-block';
+            document.getElementById('pauseBtn').style.display = 'none';
+            document.getElementById('resumeBtn').style.display = 'none';
+            document.getElementById('clockOutBtn').style.display = 'none';
+            alert(`當日收益: ${totalEarned.toFixed(2)} 元`);
+        }
+
+        function updateTimer() {
+            const now = Date.now();
+            const delta = Math.floor((now - startTime) / 1000);
+            const newSeconds = delta - elapsedSeconds;
+            elapsedSeconds = delta;
+
+            totalEarned += perSecondSalary * newSeconds;
+            document.getElementById('elapsedTime').textContent = elapsedSeconds;
+            document.getElementById('totalEarned').textContent = totalEarned.toFixed(2);
+        }
+    </script>
+</body>
+</html>
